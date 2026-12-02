@@ -1675,20 +1675,21 @@ const TAGI={up:"↑",same:"=",down:"↓",new:"★",post:"=",back:"=",lvl:"⇪"};
 const nxOf=(e,p)=>xo(e,p).nx||e.nx||null;
 
 /* ---------- Equipo de protección cuando la carga sube ----------
-   l: [veces el peso corporal, consejo] (en mancuernas, el peso de cada una). f: familia de carga a la que aplica */
+   l: [veces el peso corporal, consejo]. f: familia de carga a la que aplica.
+   En mancuernas el equipo anota la suma de las dos (Mi gym llega a 110 kg); la goblet es una sola mancuerna (uno:true) */
 const GEAR={
  squat:{f:"bar",l:[[1,"Cinturón en las series de trabajo: toma aire, empuja el abdomen contra el cinturón y bloquea antes de bajar."],[.75,"Entrena dentro del rack con los seguros un poco por debajo de tu sentadilla y con alguien que te cuide."]],pre:"2–3 series de aproximación (barra sola, 50% y 75%) y revisa los seguros antes de cargar."},
- squat_db:{f:"db",l:[[.35,"Con mancuernas tan pesadas el agarre y la espalda alta fallan antes que la pierna: pasa a sentadilla con barra o en la máquina Smith."]],pre:"Sube la mancuerna al pecho desde un banco, no desde el piso."},
+ squat_db:{f:"db",uno:true,l:[[.35,"Con mancuernas tan pesadas el agarre y la espalda alta fallan antes que la pierna: pasa a sentadilla con barra o en la máquina Smith."]],pre:"Sube la mancuerna al pecho desde un banco, no desde el piso."},
  hinge:{f:"bar",l:[[1.25,"Cinturón opcional para mantener la espalda neutra en las series más pesadas."],[1,"Correas (straps) si el agarre falla antes que el femoral."]],pre:"1–2 series de aproximación; toma la barra del rack, no del piso, y llévala pegada a las piernas."},
- hinge_db:{f:"db",l:[[.4,"Correas si el agarre falla antes que el femoral, o pasa a rumano con barra."]],pre:"Mancuernas pegadas a las piernas y espalda neutra en cada repetición."},
+ hinge_db:{f:"db",l:[[.8,"Correas si el agarre falla antes que el femoral, o pasa a rumano con barra."]],pre:"Mancuernas pegadas a las piernas y espalda neutra en cada repetición."},
  hip:{f:"bar",l:[[1.5,"Cinturón opcional: ayuda a mantener el abdomen firme y la barra estable."],[1,"Pide ayuda para acomodar la barra y usa discos grandes (20–25 kg) para rodarla sobre las piernas."],[.5,"Protector (pad) o una toalla doblada bajo la barra para no lastimar la cadera."]],pre:"Banco firme contra la pared o una máquina de hip thrust; 1 serie de aproximación con la mitad del peso."},
  bench:{f:"bar",l:[[.75,"Muñequeras: la muñeca recta, encima del antebrazo, no doblada hacia atrás."],[.6,"Siempre con apoyo (alguien detrás) o con los seguros del banco a la altura del pecho."]],pre:"2 series de aproximación y nunca al fallo sin apoyo."},
- dbpress:{f:"db",l:[[.3,"Muñequeras, y sube las mancuernas apoyándolas en las rodillas (o pide que te las pasen); al terminar, bájalas al pecho antes de sentarte."]],pre:"1 serie de aproximación con mancuernas livianas."},
+ dbpress:{f:"db",l:[[.6,"Muñequeras, y sube las mancuernas apoyándolas en las rodillas (o pide que te las pasen); al terminar, bájalas al pecho antes de sentarte."]],pre:"1 serie de aproximación con mancuernas livianas."},
  row:{f:"bar",l:[[1,"Cinturón opcional para proteger la espalda baja."],[.8,"Correas si se te abren las manos antes que la espalda."]],pre:"Espalda neutra: si el torso sube para mover la barra, el peso es demasiado."},
  pull:{f:"mach",l:[[.9,"Correas o ganchos si el agarre falla antes que la espalda."]],pre:""},
  legpress:{f:"mach",l:[[2,"No bloquees las rodillas arriba y deja los seguros puestos. La prensa no necesita cinturón: si la cadera se despega del respaldo, baja el peso."]],pre:"1 serie de aproximación y baja con control, sin rebotar."},
  curl:{f:"bar",l:[[.5,"Muñequeras o barra EZ si te molestan las muñecas; sin balancear la espalda."]],pre:""},
- lunge:{f:"db",l:[[.25,"Correas si el agarre falla antes que la pierna, o pásala a la máquina Smith; ponte cerca de algo para el equilibrio."]],pre:""}
+ lunge:{f:"db",l:[[.5,"Correas si el agarre falla antes que la pierna, o pásala a la máquina Smith; ponte cerca de algo para el equilibrio."]],pre:""}
 };
 const GEARK={"mar-sentadilla":"squat","ale-sentadilla":"squat_db","mar-rumano":"hinge","jue-hip":"hip","lun-banca":"bench","mie-inclinado":"dbpress","lun-militar":"dbpress","lun-remo":"row",
  "lun-jalon":"pull","mie-remo":"pull","mie-dominadas":"pull","ale-remo":"pull","mar-prensa":"legpress","jue-hack":"legpress","nay-prensa":"legpress","lun-curl":"curl",
@@ -1708,12 +1709,12 @@ function gearOf(e,p,done){
  if(isLoaded(e))kg+=D.g.own[mkey(e.id)]||0;
  const known=!!bw(p),r=kg/(bw(p)||65);
  const l=GEAR[k].l.filter(x=>r>=x[0]).map(x=>x[1]);
- return l.length?{r:r,known:known,l:l,pre:GEAR[k].pre,db:fam==="db"}:null;
+ return l.length?{r:r,known:known,l:l,pre:GEAR[k].pre,db:fam==="db"&&!GEAR[k].uno}:null;
 }
 function gearHTML(e,p,done){
  const g=gearOf(e,p,done);if(!g)return "";
  if(isJunior(p))return `<div class="gear" role="note"><b>🛡️ Peso alto para tu edad</b>Si sientes que necesitas cinturón, correas o muñequeras, ese peso todavía no es para ti: bájalo y avisa a un adulto.</div>`;
- return `<div class="gear" role="note"><b>🛡️ Carga alta${g.known?`: ≈${fmtKg(Math.round(g.r*10)/10)}× tu peso corporal${g.db?" en cada mancuerna":""}`:""}</b><ul>${g.l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${g.pre?`<p class="pre">Antes de la primera serie: ${esc(g.pre)}</p>`:""}</div>`;
+ return `<div class="gear" role="note"><b>🛡️ Carga alta${g.known?`: ≈${fmtKg(Math.round(g.r*10)/10)}× tu peso corporal${g.db?" sumando las dos mancuernas":""}`:""}</b><ul>${g.l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${g.pre?`<p class="pre">Antes de la primera serie: ${esc(g.pre)}</p>`:""}</div>`;
 }
 const GEAR_PLAN=["Cinturón: en sentadilla con barra desde más o menos 1 vez tu peso corporal, y opcional en rumano, remo con barra o hip thrust muy pesados. No reemplaza la técnica: primero aprende a apretar el abdomen sin él.","Muñequeras: en press banca desde unas 0,75 veces tu peso, y en press con mancuernas pesadas.","Correas (straps): cuando el agarre falla antes que el músculo que trabajas (rumano, remos, jalón, zancadas).","Protector de barra: en hip thrust desde la mitad de tu peso corporal.","Antes de una serie pesada: 2–3 series de aproximación, seguros del rack puestos y alguien que te cuide en banca y sentadilla.","Cuando tu carga llega a esos niveles, la tarjeta del ejercicio te avisa con 🛡️."];
 const BW_PLAN=["Los ejercicios de peso corporal (plancha, crunch, dead bug, fondos…) suben de a 2 repeticiones o 5 segundos.","Cuando llegas al tope que marca la tarjeta, la meta se pone en ⇪ y te propone la versión más difícil o agregar un disco o una mancuerna: anota sus kg en la serie y desde ahí progresas por peso.","En el paso a paso de cada uno está su siguiente nivel."];
