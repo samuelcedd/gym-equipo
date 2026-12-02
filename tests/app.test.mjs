@@ -468,7 +468,7 @@ group = "12. Color por persona y frase del día";
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const light = block(/:root\{([\s\S]*?)\n\}/), darkMq = block(/:root:not\(\[data-theme="light"\]\)\{([\s\S]*?)\}/), darkAttr = block(/:root\[data-theme="dark"\]\{([\s\S]*?)\}/);
-  const EXP = { samuel: ["#1F5FAD", "#6BA2E8"], anderson: ["#C2410C", "#FF8A4C"], lorena: ["#7B3FA0", "#C39BE0"], nayaira: ["#0F766E", "#4FD1C5"], alejandro: ["#9F1239", "#FB7185"] };
+  const EXP = { samuel: ["#1F5FAD", "#6BA2E8"], anderson: ["#C2410C", "#FF8A4C"], lorena: ["#7B3FA0", "#C39BE0"], nayaira: ["#0F766E", "#4FD1C5"], alejandro: ["#9F1239", "#FB7185"], paula: ["#4D7C0F", "#A3E635"] };
   for (const [p, [cl, cd]] of Object.entries(EXP)) {
     eq(`Token ${p} en claro y en los dos bloques oscuros`, [tok(light, "c-" + p), tok(darkMq, "c-" + p), tok(darkAttr, "c-" + p)].map(x => x && x.toUpperCase()), [cl, cd, cd]);
     const rl = ratio(tok(light, "me-ink") || "#FFFFFF", cl), rd = ratio(tok(darkMq, "me-ink"), cd), ra = ratio(tok(darkAttr, "me-ink"), cd);
@@ -479,13 +479,13 @@ group = "12. Color por persona y frase del día";
 
   const d = device();
   eq("Al cargar, data-me = persona guardada", d.w.document.documentElement.getAttribute("data-me"), "samuel");
-  for (const p of ["anderson", "lorena", "nayaira", "alejandro", "samuel"]) {
+  for (const p of ["anderson", "lorena", "nayaira", "alejandro", "paula", "samuel"]) {
     d.$(`#who button[data-p="${p}"]`).click();
     ok(`Cambiar a ${p}: data-me y saludo`, d.w.document.documentElement.getAttribute("data-me") === p && d.$("#toast").textContent === d.ev(`MOTIVA.${p}.hola`), d.$("#toast").textContent);
   }
   ok("Hero de Comida, Progreso y Plan con el color de la persona", ["#v-food", "#v-prog", "#v-plan"].every(s => d.$(s + " .hero").classList.contains("mine")));
   d.ev("weekWho='all';renderWeek()");
-  eq("Semana 'Todos': un punto de color por persona en el resumen", d.$$("#v-week .wsum .dot").map(x => x.getAttribute("style")), ["--dc:var(--c-samuel)", "--dc:var(--c-anderson)", "--dc:var(--c-lorena)", "--dc:var(--c-nayaira)", "--dc:var(--c-alejandro)"]);
+  eq("Semana 'Todos': un punto de color por persona en el resumen", d.$$("#v-week .wsum .dot").map(x => x.getAttribute("style")), ["--dc:var(--c-samuel)", "--dc:var(--c-anderson)", "--dc:var(--c-lorena)", "--dc:var(--c-nayaira)", "--dc:var(--c-alejandro)", "--dc:var(--c-paula)"]);
   ok("Progreso: puntos de color junto a cada nombre", d.$$("#v-prog .dot").length >= 9);
   ok("La fila (tú) y el botón Guardar usan la clase de la persona activa", !!d.$(".prow.me .sv"));
 
@@ -536,104 +536,120 @@ group = "12. Color por persona y frase del día";
 }
 
 // =====================================================================
-group = "13. Nayaira: 4ª persona, nivel principiante y extras";
+group = "13. Nayaira: rutina propia, nivel principiante y extras";
 {
   const d = device();
   eq("PEOPLE incluye a Nayaira", d.ev("PEOPLE.slice(0,4)"), ["samuel", "anderson", "lorena", "nayaira"]);
   eq("Docs de Supabase de Nayaira", d.ev("[docPath('w','nayaira'),docPath('c','nayaira'),docPath('s','nayaira')]"), ["w/nayaira", "c/nayaira", "s/" + d.ev("TODAY") + "~nayaira"]);
-  eq("Nivel por defecto en cfg", d.ev("D.g.nivel"), { samuel: "intermedio", anderson: "intermedio", lorena: "principiante", nayaira: "principiante" });
+  eq("Nivel por defecto en cfg", d.ev("D.g.nivel"), { samuel: "intermedio", anderson: "intermedio", lorena: "principiante", nayaira: "principiante", paula: "principiante" });
   eq("Botón de tema solo con ícono y con nombre accesible", [d.$("#themeBtn").textContent, !!d.$("#themeBtn").getAttribute("aria-label")], ["◐", true]);
   ok("Selector de nombre con scroll horizontal si no cabe", /\.who-switch\{[^}]*overflow-x:auto/.test(RAW));
 
-  // Cambiar a Nayaira
+  // Su rutina: martes a sábado, lunes y domingo de descanso
+  eq("routineOf: Nayaira tiene rutina propia", d.ev("[routineOf('nayaira')===DAYS_NAYAIRA,rkey('nayaira')]"), [true, "nayaira"]);
+  const nayIds = d.ev("DAYS_NAYAIRA.flatMap(x=>(x.ex||[]).map(e=>e.id))");
+  ok("Ids con prefijo nay-, sin repetir, con fase y tipo", nayIds.length === 30 && nayIds.every(i => i.startsWith("nay-")) && new Set(nayIds).size === nayIds.length && d.ev("DAYS_NAYAIRA.flatMap(x=>x.ex||[]).every(e=>PH[e.id]&&ITYPE[e.id]&&e.steps.length>=3&&e.steps.length<=5)"), nayIds.join(","));
   d.$('#who button[data-p="nayaira"]').click();
   ok("Cambiar a Nayaira: data-me, botón activo y saludo", d.w.document.documentElement.getAttribute("data-me") === "nayaira" && d.$('#who button[data-p="nayaira"]').getAttribute("aria-pressed") === "true" && d.$("#toast").textContent === "¡Vamos, Nayaira! 💚");
-  d.ev("current='lun';REC=TODAY;renderDay()");
-  const lunIds = d.ev("DAYS.find(x=>x.key==='lun').ex.map(e=>e.id)");
-  ok("Fila propia de Nayaira en cada tarjeta del lunes", lunIds.every(id => d.$(`.ex[data-id="${id}"] .srow[data-p="nayaira"]`)));
-  ok("Su fila va primero y marcada (tú)", d.$('.ex[data-id="lun-banca"] .prow').classList.contains("me") && d.$('.ex[data-id="lun-banca"] .prow .pname').textContent.includes("Nayaira (tú)"));
+  eq("Discos de días con SU rutina", d.$$("#plates .plate").map(b => b.getAttribute("aria-label")), ["Lunes: Descanso", "Martes: Glúteo + pierna A", "Miércoles: Pecho + bíceps", "Jueves: ABS + Core", "Viernes: Glúteo + pierna B", "Sábado: Espalda + tríceps + hombros", "Domingo: Descanso"]);
+  d.ev("current='mar';REC=TODAY;renderDay()");
+  eq("Martes: los 6 ejercicios de la tabla", d.$$("#dayView .ex h3").map(h => h.textContent), ["Hip thrust", "Sentadilla búlgara", "Prensa horizontal", "Flexión de rodilla sentada", "Máquina abductora", "Elevación de talones / tibial"]);
+  ok("En cada tarjeta solo aparece su fila y va marcada (tú)", d.$$("#dayView .srow").every(r => r.dataset.p === "nayaira") && d.$('.ex[data-id="nay-hip"] .prow').classList.contains("me") && d.$('.ex[data-id="nay-hip"] .prow .pname').textContent.includes("Nayaira (tú)"));
+  ok("Clases grupales del martes", d.$("#dayView .clases").textContent.includes("Glúteo XP · 6:00 a. m.") && d.$("#dayView .clases").textContent.includes("Cyclingtech · 7:00 a. m."));
+  ok("Reutiliza pasos y video del equipo (hip thrust)", d.ev("ALLEX.find(e=>e.id==='nay-hip').steps===TEAMEX['jue-hip'].steps") && d.ev("vidUrl(ALLEX.find(e=>e.id==='nay-hip'))").endsWith(encodeURIComponent("Hip thrust técnica correcta")));
+  ok("No comparte la máquina del equipo en Mi gym", d.ev("mkey('nay-pressmaq')") === "nay-pressmaq" && !!d.$('#gymBox .mrow[data-id="nay-pressmaq"]') && d.$('#gymBox .mrow[data-id="nay-pressmaq"] .nm').textContent === "Press de pecho sentado (Nayaira)");
+  const clsOf = k => d.ev(`(routineOf('nayaira').find(x=>x.key==='${k}').cls||[]).join(' | ')`);
+  eq("Clases de cada día", ["mie", "jue", "vie", "sab"].map(clsOf), ["Crossfit / Functional · 6:00 a. m. | Rumba · 8:00 a. m.", "Pilates · 7:00 a. m. | Stretching / Bridge · 7:00 a. m.", "Glúteo · 6:00 p. m.", "Danzika · 9:00 a. m."]);
+  d.ev("current='jue';renderDay()");
+  eq("Jueves: core con los 5 de la tabla", d.$$("#dayView .ex h3").map(h => h.textContent), ["Dead bug", "Plancha", "Bicicleta", "Crunch", "Elevaciones laterales de piernas"]);
+  ok("Jueves: todo peso corporal, sin selector de unidad", !d.$("#dayView .useg"));
+  d.ev("current='sab';renderDay()");
+  ok("Sábado: push down y fondos por separado", d.$$("#dayView .ex h3").map(h => h.textContent).join("|") === "Jalón al pecho|Remo sentado en máquina|Press de hombro agarre abierto|Face pull|Elevaciones laterales|Push down con polea|Fondos en banco");
+  d.ev("current='lun';renderDay()");
+  ok("Lunes: descanso", d.$("#dayView .card h3").textContent === "Hoy recuperas" && !d.$("#dayView .ex"));
 
-  // Principiante: variantes de BEGINNER
+  // Principiante (en la rutina del equipo, con Lorena): variantes de BEGINNER
+  d.$('#who button[data-p="lorena"]').click();
+  d.ev("current='lun';REC=TODAY;renderDay()");
   ok("BEGINNER reemplaza a LOR", d.ev("typeof BEGINNER==='object'&&typeof LOR==='undefined'"));
   const prow = (id, p) => d.$$(`.ex[data-id="${id}"] .prow`).find(r => r.querySelector(`.srow[data-p="${p}"]`));
-  eq("Principiante: press banca → 3 × 10–12", prow("lun-banca", "nayaira").querySelector(".preps").textContent, "3 × 10–12");
-  ok("Principiante: nota con la variante en máquina", prow("lun-banca", "nayaira").querySelector(".pnote").textContent.includes("Press de pecho en máquina"));
-  eq("Principiante: banca en máquina, sin calculadora de discos", d.ev("[typeOf(ALLEX.find(e=>e.id==='lun-banca'),'nayaira'),plateCalc(ALLEX.find(e=>e.id==='lun-banca'),'nayaira','kg',60)]"), ["mach", null]);
-
-  // Historial antes de cambiar de nivel
-  saveSet(d, "lun-banca", "nayaira", 0, 30, 12);
-  eq("Serie de Nayaira guardada en kg", d.ev("D.s.nayaira['lun-banca'][0]"), { kg: 30, reps: 12, u: "kg" });
-
-  // Cambiar a intermedio desde Mi gym
+  eq("Principiante: press banca → 3 × 10–12", prow("lun-banca", "lorena").querySelector(".preps").textContent, "3 × 10–12");
+  ok("Principiante: nota con la variante en máquina", prow("lun-banca", "lorena").querySelector(".pnote").textContent.includes("Press de pecho en máquina"));
+  eq("Principiante: banca en máquina, sin calculadora de discos", d.ev("[typeOf(ALLEX.find(e=>e.id==='lun-banca'),'lorena'),plateCalc(ALLEX.find(e=>e.id==='lun-banca'),'lorena','kg',60)]"), ["mach", null]);
+  saveSet(d, "lun-banca", "lorena", 0, 30, 12);
+  eq("Serie guardada en kg", d.ev("D.s.lorena['lun-banca'][0]"), { kg: 30, reps: 12, u: "kg" });
   const box = d.$("#gymBox");
-  ok("Mi gym tiene la sección Nivel con las 4 personas", box.querySelectorAll("#gNivel .seg").length === 4);
-  box.querySelector('#gNivel .seg[data-p="nayaira"] button[data-n="intermedio"]').click();
+  ok("Mi gym tiene la sección Nivel con los 5 adultos", box.querySelectorAll("#gNivel .seg").length === 5);
+  box.querySelector('#gNivel .seg[data-p="lorena"] button[data-n="intermedio"]').click();
   box.querySelector("#gSave").click();
-  eq("Nivel guardado en cfg", d.ev("D.g.nivel.nayaira"), "intermedio");
-  eq("cfg local guarda el nivel", JSON.parse(d.w.localStorage.getItem("g2")).nivel.nayaira, "intermedio");
-  eq("Intermedio: press banca → 4 × 6–8", prow("lun-banca", "nayaira").querySelector(".preps").textContent, "4 × 6–8");
-  ok("Intermedio: sin nota de variante", !prow("lun-banca", "nayaira").querySelector(".pnote"));
-  eq("Intermedio: barra con calculadora de discos", d.ev("plateCalc(ALLEX.find(e=>e.id==='lun-banca'),'nayaira','kg',62.5).txt"), "Por lado: 20 + 1,25");
-  eq("Cambiar de nivel no borra el historial", d.ev("D.w.nayaira['lun-banca'].h.slice(-1)[0].s[0]"), [30, 12]);
-  eq("Lorena sigue en principiante", d.ev("[D.g.nivel.lorena,typeOf(ALLEX.find(e=>e.id==='lun-banca'),'lorena')]"), ["principiante", "mach"]);
-  // Volver a principiante
-  d.ev("setCfg(Object.assign({},D.g,{nivel:Object.assign({},D.g.nivel,{nayaira:'principiante'}),at:new Date().toISOString()}));renderAll()");
-  eq("De vuelta a principiante: 3 × 10–12", prow("lun-banca", "nayaira").querySelector(".preps").textContent, "3 × 10–12");
+  eq("Nivel guardado en cfg", d.ev("D.g.nivel.lorena"), "intermedio");
+  eq("cfg local guarda el nivel", JSON.parse(d.w.localStorage.getItem("g2")).nivel.lorena, "intermedio");
+  eq("Intermedio: press banca → 4 × 6–8", prow("lun-banca", "lorena").querySelector(".preps").textContent, "4 × 6–8");
+  ok("Intermedio: sin nota de variante", !prow("lun-banca", "lorena").querySelector(".pnote"));
+  eq("Intermedio: barra con calculadora de discos", d.ev("plateCalc(ALLEX.find(e=>e.id==='lun-banca'),'lorena','kg',62.5).txt"), "Por lado: 20 + 1,25");
+  eq("Cambiar de nivel no borra el historial", d.ev("D.w.lorena['lun-banca'].h.slice(-1)[0].s[0]"), [30, 12]);
+  d.ev("setCfg(Object.assign({},D.g,{nivel:Object.assign({},D.g.nivel,{lorena:'principiante'}),at:new Date().toISOString()}));renderAll()");
+  eq("De vuelta a principiante: 3 × 10–12", prow("lun-banca", "lorena").querySelector(".preps").textContent, "3 × 10–12");
 
   // Incremento máximo para principiantes
   const prev = daysAgo(d, 7);
   const setH = (p, id, sets, extra = "") => d.ev(`D.w.${p}['${id}']=Object.assign({h:[{d:'${prev}',s:${JSON.stringify(sets)}}]}${extra});`);
   const meta = (p, id, k = 0) => d.ev(`(()=>{const m=metaFor(ALLEX.find(e=>e.id==='${id}'),'${p}',${k},[]);return [m.v,m.u,m.reps,m.tag];})()`);
-  setH("nayaira", "jue-hip", [[40, 12]]);
-  eq("Principiante barra kg: +2,5 kg (no +5)", meta("nayaira", "jue-hip"), [42.5, "kg", 10, "up"]);
-  setH("nayaira", "jue-hip", [[95, 12, "lb"]], ",{u:'lb'}");
-  eq("Principiante barra lb: +5 lb", meta("nayaira", "jue-hip"), [100, "lb", 10, "up"]);
-  setH("nayaira", "mie-peck", [[5, 15, "placas"]], ",{u:'placas'}");
-  eq("Principiante placas: +1 placa", meta("nayaira", "mie-peck"), [6, "placas", 12, "up"]);
-  setH("nayaira", "mar-sentadilla", [[12, 12]]);
-  eq("Principiante goblet (mancuerna, salto 2): 12 → 14", meta("nayaira", "mar-sentadilla"), [14, "kg", 10, "up"]);
-  d.ev("setCfg(Object.assign({},D.g,{mach:{'mie-peck':{w:5,u:'kg',b:5}}}))");
-  setH("nayaira", "mie-peck", [[20, 15]]);
-  eq("Principiante máquina con placas de 5 kg: +1 placa (5 kg)", meta("nayaira", "mie-peck"), [25, "kg", 12, "up"]);
+  setH("nayaira", "nay-hip", [[40, 12]]);
+  eq("Principiante barra kg: +2,5 kg (no +5)", meta("nayaira", "nay-hip"), [42.5, "kg", 10, "up"]);
+  setH("nayaira", "nay-hip", [[95, 12, "lb"]], ",{u:'lb'}");
+  eq("Principiante barra lb: +5 lb", meta("nayaira", "nay-hip"), [100, "lb", 10, "up"]);
+  setH("nayaira", "nay-vuelos", [[5, 15, "placas"]], ",{u:'placas'}");
+  eq("Principiante placas: +1 placa", meta("nayaira", "nay-vuelos"), [6, "placas", 12, "up"]);
+  setH("lorena", "mar-sentadilla", [[12, 12]]);
+  eq("Principiante goblet (mancuerna, salto 2): 12 → 14", meta("lorena", "mar-sentadilla"), [14, "kg", 10, "up"]);
+  d.ev("setCfg(Object.assign({},D.g,{mach:{'nay-vuelos':{w:5,u:'kg',b:5}}}))");
+  setH("nayaira", "nay-vuelos", [[20, 15]]);
+  eq("Principiante máquina con placas de 5 kg: +1 placa (5 kg)", meta("nayaira", "nay-vuelos"), [25, "kg", 12, "up"]);
   setH("samuel", "jue-hip", [[40, 12]]);
   eq("Intermedio en la misma barra: +5 kg", meta("samuel", "jue-hip"), [45, "kg", 8, "up"]);
-  setH("nayaira", "jue-hip", [[40, 12]]);
-  d.ev("current='jue';renderDay()");
-  ok("Regla de la tarjeta dice +2,5 kg para principiante", prow("jue-hip", "nayaira").textContent.includes("sube +2,5 kg"), prow("jue-hip", "nayaira").querySelector(".rule:last-of-type")?.textContent);
+  setH("nayaira", "nay-hip", [[40, 12]]);
+  d.$('#who button[data-p="nayaira"]').click();
+  d.ev("current='mar';renderDay()");
+  ok("Regla de la tarjeta dice +2,5 kg para principiante", prow("nay-hip", "nayaira").textContent.includes("sube +2,5 kg"), prow("nay-hip", "nayaira").querySelector(".rule:last-of-type")?.textContent);
 
   // Guardar en lb y placas desde la tarjeta
-  d.ev(`D.w.nayaira={};current='mie';renderDay()`);
-  setUnit(d, "mie-remo", "nayaira", "lb");
-  saveSet(d, "mie-remo", "nayaira", 0, 60, 12);
-  eq("Nayaira lb: historial [60, 12, 'lb']", d.ev("D.w.nayaira['mie-remo'].h.slice(-1)[0].s[0]"), [60, 12, "lb"]);
-  setUnit(d, "mie-laterales", "nayaira", "placas");
-  saveSet(d, "mie-laterales", "nayaira", 0, 2, 15);
-  eq("Nayaira placas: historial [2, 15, 'placas']", d.ev("D.w.nayaira['mie-laterales'].h.slice(-1)[0].s[0]"), [2, 15, "placas"]);
-  const m2 = d.$('.ex[data-id="mie-remo"] .srow[data-p="nayaira"][data-k="1"] .mset').textContent;
+  d.ev(`D.w.nayaira={};current='sab';renderDay()`);
+  setUnit(d, "nay-remo", "nayaira", "lb");
+  saveSet(d, "nay-remo", "nayaira", 0, 60, 12);
+  eq("Nayaira lb: historial [60, 12, 'lb']", d.ev("D.w.nayaira['nay-remo'].h.slice(-1)[0].s[0]"), [60, 12, "lb"]);
+  ok("La serie recién guardada rebota (clase just)", !!d.$('.ex[data-id="nay-remo"] .srow.just[data-k="0"]'));
+  setUnit(d, "nay-laterales", "nayaira", "placas");
+  saveSet(d, "nay-laterales", "nayaira", 0, 2, 15);
+  eq("Nayaira placas: historial [2, 15, 'placas']", d.ev("D.w.nayaira['nay-laterales'].h.slice(-1)[0].s[0]"), [2, 15, "placas"]);
+  const m2 = d.$('.ex[data-id="nay-remo"] .srow[data-p="nayaira"][data-k="1"] .mset').textContent;
   ok("Meta de la serie 2 sigue la serie 1 en lb", m2.includes("60 lb"), m2);
 
-  // Extras con only en arreglo
+  // Extras con only
+  d.$('#who button[data-p="samuel"]').click();
   d.ev("current='sab';renderDay()");
   const whoIn = id => d.$$(`.ex[data-id="${id}"] .srow[data-k="0"]`).map(r => r.dataset.p).sort();
-  eq("sab-abd: Lorena y Nayaira", whoIn("sab-abd"), ["lorena", "nayaira"]);
+  eq("sab-abd: solo Lorena", whoIn("sab-abd"), ["lorena"]);
   eq("sab-pecho: solo Anderson", whoIn("sab-pecho"), ["anderson"]);
-  eq("peopleOf acepta arreglo y string", d.ev("[peopleOf(ALLEX.find(e=>e.id==='sab-abd')),peopleOf(ALLEX.find(e=>e.id==='sab-pecho'))]"), [["lorena", "nayaira"], ["anderson"]]);
-  ok("sab-abd con nota de glúteo para las dos", ["lorena", "nayaira"].every(p => ((prow("sab-abd", p).querySelector(".pnote") || {}).textContent || "").includes("glúteo medio")));
+  eq("peopleOf acepta arreglo y string", d.ev("[peopleOf(Object.assign({},ALLEX.find(e=>e.id==='sab-abd'),{only:['lorena','samuel']})),peopleOf(ALLEX.find(e=>e.id==='sab-pecho'))]"), [["samuel", "lorena"], ["anderson"]]);
+  ok("sab-abd con nota de glúteo para Lorena", ((prow("sab-abd", "lorena").querySelector(".pnote") || {}).textContent || "").includes("glúteo medio"));
+  ok("Nayaira ya no aparece en las tarjetas del equipo", !d.$('#dayView .srow[data-p="nayaira"]') && !d.$("#prog-nayaira"));
 
   // Otra hora: textos individuales y sin post-turno
-  d.ev("current='lun';renderDay()");
+  d.$('#who button[data-p="nayaira"]').click();
+  d.ev("current='mar';renderDay()");
   const why = () => d.$$("#dayView .phase-why").map(x => x.textContent).join(" | ");
   ok("Nayaira: sin textos de turnos de grupo", !/turnos de tres|háganlos|Sigan/.test(why()), why());
   ok("Nayaira: textos individuales de fase", why().includes("Respeta el descanso completo entre series"));
   ok("Nayaira: sin casilla de post-turno", !d.$("#postT"));
-  eq("Barras de progreso: las 4 personas", d.$$("#dayView .progress .bar").length, 4);
-  ok("Barra resaltada (tú) es la de Nayaira", !!d.$("#dayView .progress .row.me #prog-nayaira") && d.$("#prog-nayaira").textContent.startsWith("Nayaira (tú)") && !d.$("#prog-samuel").textContent.includes("(tú)"));
+  eq("Barras de progreso: solo la suya", d.$$("#dayView .progress .bar").length, 1);
+  ok("Barra resaltada (tú) es la de Nayaira", !!d.$("#dayView .progress .row.me #prog-nayaira") && d.$("#prog-nayaira").textContent.startsWith("Nayaira (tú)"));
   d.$('#who button[data-p="samuel"]').click();
   d.ev("current='lun';renderDay()");
   ok("Samuel: siguen los turnos de grupo y el post-turno", why().includes("turnos de tres") && !!d.$("#postT"));
-  ok("Samuel: la barra (tú) pasa a Samuel", d.$("#prog-samuel").textContent.startsWith("Samuel (tú)") && !d.$("#prog-nayaira").textContent.includes("(tú)"));
+  eq("Equipo: 3 barras (Samuel, Anderson y Lorena)", d.$$("#dayView .progress .bar").length, 3);
   d.ev("D.s.lorena=Object.assign({},D.s.lorena,{_post:true});renderDay()");
-  eq("Post-turno no recorta a Nayaira", d.ev("[setsOf(ALLEX.find(e=>e.id==='lun-curl'),'nayaira'),skipped(ALLEX.find(e=>e.id==='lun-curl'),'nayaira'),frasesDe('nayaira')===MOTIVA.nayaira.frases]"), [3, false, true]);
+  eq("Post-turno no recorta a Nayaira", d.ev("[setsOf(ALLEX.find(e=>e.id==='nay-curl'),'nayaira'),skipped(ALLEX.find(e=>e.id==='nay-curl'),'nayaira'),frasesDe('nayaira')===MOTIVA.nayaira.frases]"), [3, false, true]);
   ok("Post-turno sí recorta a Lorena", d.ev("skipped(ALLEX.find(e=>e.id==='lun-curl'),'lorena')"));
   d.ev("D.s.lorena=Object.assign({},D.s.lorena,{_post:false});renderDay()");
 
@@ -642,8 +658,8 @@ group = "13. Nayaira: 4ª persona, nivel principiante y extras";
   const wip = d.$("#v-food .wip");
   ok("Comida de Nayaira: en construcción", !!wip && wip.querySelector("h3").textContent === "Plan personalizado en construcción");
   eq("Lista de datos que faltan", wip && wip.querySelectorAll("li").length, 11);
-  ok("Lista incluye intolerancias y horario de entreno", !!wip && /Intolerancias/.test(wip.textContent) && /Horario de entreno/.test(wip.textContent));
-  ok("Plan de Nayaira: en construcción y con Mi gym", !!d.$("#v-plan .wip") && !!d.$("#v-plan #gymBox #gSave") && !d.$("#v-plan .macros"));
+  ok("Lista incluye intolerancias y horario de entreno; remite a su rutina", !!wip && /Intolerancias/.test(wip.textContent) && /Horario de entreno/.test(wip.textContent) && /entrena con tu rutina/.test(wip.textContent));
+  ok("Plan de Nayaira: en construcción, con su semana y con Mi gym", !!d.$("#v-plan .wip") && !!d.$("#v-plan #gymBox #gSave") && !d.$("#v-plan .macros") && d.$("#v-plan").textContent.includes("Glúteo + pierna A") && d.$("#v-plan .hero .sub").textContent.includes("Su rutina ya está lista"));
   ok("FOOD.nayaira y PLAN.nayaira listos para llenar", d.ev("['kcal','lead','macros','meals','swaps','extraTitle','extra','market'].every(k=>k in FOOD.nayaira)&&['diag','tips','adjust'].every(k=>k in PLAN.nayaira)"));
   d.ev("FOOD.nayaira.kcal='1.700';FOOD.nayaira.meals=[{t:'7:00',h:'Desayuno',i:['2 huevos']}];PLAN.nayaira.diag=[['Objetivo','1.700 kcal']];renderFood();renderPlan()");
   ok("Al llenar FOOD/PLAN se muestran sin tocar el render", !d.$("#v-food .wip") && d.$("#v-food h1").textContent === "1.700 kcal" && !d.$("#v-plan .wip") && !!d.$("#v-plan .macros"));
@@ -653,8 +669,9 @@ group = "13. Nayaira: 4ª persona, nivel principiante y extras";
 
   // Frases y chistes
   eq("MOTIVA.nayaira: 5 frases (3 con escena) y 3 chistes", d.ev("[MOTIVA.nayaira.frases.length,MOTIVA.nayaira.frases.filter(f=>f.s).length,MOTIVA.nayaira.chistes.length]"), [5, 3, 3]);
+  ok("Chistes con sus días nuevos", d.ev("MOTIVA.nayaira.chistes.join(' ')").includes("Martes de hip thrust") && !d.ev("MOTIVA.nayaira.chistes.join(' ')").includes("sábados"));
   d.$('#who button[data-p="nayaira"]').click();
-  d.ev("current='lun';renderDay()");
+  d.ev("current='mar';renderDay()");
   ok("Frase del día de Nayaira", d.$("#frase .fw").textContent === "Frase del día · Nayaira" && d.ev("MOTIVA.nayaira.frases.map(f=>f.t)").includes(d.$("#frase .fq").textContent));
   let scene = null;
   for (let i = 0; i < 6 && !scene; i++) { const a = d.$("#frase .fb a"); if (a) scene = a.href; else d.$('#frase [data-f="otra"]').click(); }
@@ -664,25 +681,27 @@ group = "13. Nayaira: 4ª persona, nivel principiante y extras";
 
   // Semana y Progreso
   d.ev("weekWho='all';renderWeek()");
-  eq("Semana: botón 'Todos' + nombres", d.$$("#v-week .seg button").map(b => b.textContent), ["Todos", "Samuel", "Anderson", "Lorena", "Nayaira", "Alejandro"]);
+  eq("Semana: botón 'Todos' + nombres", d.$$("#v-week .seg button").map(b => b.textContent), ["Todos", "Samuel", "Anderson", "Lorena", "Nayaira", "Alejandro", "Paula"]);
   ok("Semana 'Todos' incluye a Nayaira", d.$$("#v-week .wsum .macro b").some(b => b.textContent.includes("Nayaira")));
   d.ev("renderProgress()");
-  eq("Progreso: ranking con 5 tarjetas en 2 columnas", [d.$$("#v-prog .duo")[0].children.length, d.$$("#v-prog .duo")[0].style.gridTemplateColumns.replace(/\s/g, "")], [5, "repeat(2,1fr)"]);
-  d.ev(`progDay='mie';renderProgress()`);
+  eq("Progreso: ranking con 6 tarjetas en 2 columnas", [d.$$("#v-prog .duo")[0].children.length, d.$$("#v-prog .duo")[0].style.gridTemplateColumns.replace(/\s/g, "")], [6, "repeat(2,1fr)"]);
+  eq("Progreso: días de SU rutina", d.$$("#gDays button").map(b => b.textContent), ["Mar", "Mié", "Jue", "Vie", "Sáb"]);
+  d.ev(`progDay='sab';renderProgress()`);
   ok("Nayaira en 'Cuánto subimos en cada serie'", d.$$("#v-prog .gwho").some(x => x.textContent.startsWith("Nayaira")));
-  d.ev(`D.w.nayaira={};D.w.nayaira['lun-banca']={f:20,fd:'${prev}',v:25,d:'${prev}',h:[{d:'${prev}',s:[[25,10]]}]};renderProgress()`);
+  d.ev(`D.w.nayaira={};D.w.nayaira['nay-hip']={f:20,fd:'${prev}',v:25,d:'${prev}',h:[{d:'${prev}',s:[[25,10]]}]};renderProgress()`);
   ok("Sin peso corporal: no muestra Infinity ni NaN", !/Infinity|NaN/.test(d.$("#v-prog").textContent));
   ok("Nayaira entra al ranking de % de mejora", d.$$("#v-prog .duo")[0].textContent.includes("+25.0%"), d.$$("#v-prog .duo")[0].textContent);
 
   // Sesión completa
-  d.ev(`D.w.nayaira={};D.s.nayaira={};current='lun';renderDay();DAYS.find(x=>x.key==='lun').ex.forEach(e=>{const n=setsOf(e,'nayaira');D.s.nayaira[e.id]=Array.from({length:n},()=>({kg:10,reps:10,u:'kg'}));});D.s.nayaira['lun-tricep'][2]=null;renderDay()`);
-  saveSet(d, "lun-tricep", "nayaira", 2, 15, 12);
+  d.ev(`D.w.nayaira={};D.s.nayaira={};current='mar';renderDay();routineOf('nayaira').find(x=>x.key==='mar').ex.forEach(e=>{const n=setsOf(e,'nayaira');D.s.nayaira[e.id]=Array.from({length:n},()=>({kg:10,reps:12,u:'kg'}));});D.s.nayaira['nay-talon'][2]=null;renderDay()`);
+  saveSet(d, "nay-talon", "nayaira", 2, 15, 15);
   eq("Toast de sesión completa de Nayaira", d.$("#toast").textContent, "Nayaira: Sesión cerrada. Rapunzel ya salió de la torre. 💚");
+  ok("Confeti al cerrar la sesión", !!d.$(".confetti") && d.$$(".confetti i").length === 36);
   ok("Texto visible sin 'los tres'", !/los tres/i.test(d.w.document.body.textContent));
 
   // cfg viejo sin nivel o con nivel inválido
   eq("cfg sin nivel → por defecto", d.ev("normCfg({bar:{kg:20}}).nivel.nayaira"), "principiante");
-  eq("cfg con nivel inválido → por defecto", d.ev("normCfg({nivel:{nayaira:'pro',samuel:'principiante'}}).nivel"), { samuel: "principiante", anderson: "intermedio", lorena: "principiante", nayaira: "principiante" });
+  eq("cfg con nivel inválido → por defecto", d.ev("normCfg({nivel:{nayaira:'pro',samuel:'principiante'}}).nivel"), { samuel: "principiante", anderson: "intermedio", lorena: "principiante", nayaira: "principiante", paula: "principiante" });
   ok("Sin errores de consola", d.errors.length === 0, d.errors.join("\n"));
 }
 
@@ -690,45 +709,46 @@ group = "13. Nayaira: 4ª persona, nivel principiante y extras";
 group = "14. Nayaira en export/import y Supabase";
 {
   const a = device();
+  a.$('#who button[data-p="nayaira"]').click();
   a.ev("current='mar';renderDay()");
-  setUnit(a, "mar-prensa", "nayaira", "lb");
-  saveSet(a, "mar-prensa", "nayaira", 0, 90, 12);
+  setUnit(a, "nay-prensa", "nayaira", "lb");
+  saveSet(a, "nay-prensa", "nayaira", 0, 90, 12);
   a.ev(`D.c.nayaira={e:[{d:TODAY,p:58.5,c:70}]};persist('c','nayaira')`);
   a.ev("setCfg(Object.assign({},D.g,{nivel:Object.assign({},D.g.nivel,{nayaira:'intermedio'}),at:new Date().toISOString()}));persist('g')");
   const html = a.ev("buildExport()");
-  ok("Export lleva a Nayaira (w, c y nivel)", /"nayaira":\{"mar-prensa"/.test(html) && /"nayaira":\{"e":\[/.test(html) && /"nivel":\{[^}]*"nayaira":"intermedio"/.test(html));
+  ok("Export lleva a Nayaira (w, c y nivel)", /"nayaira":\{"nay-prensa"/.test(html) && /"nayaira":\{"e":\[/.test(html) && /"nivel":\{[^}]*"nayaira":"intermedio"/.test(html));
   const b = device();
   b.ev(`mergeIn(readSeed(${JSON.stringify(html)}))`);
-  eq("Import: series de Nayaira en lb", b.ev("D.w.nayaira['mar-prensa'].h.slice(-1)[0].s[0]"), [90, 12, "lb"]);
+  eq("Import: series de Nayaira en lb", b.ev("D.w.nayaira['nay-prensa'].h.slice(-1)[0].s[0]"), [90, 12, "lb"]);
   eq("Import: mediciones y nivel de Nayaira", b.ev("[D.c.nayaira.e[0].p,D.g.nivel.nayaira]"), [58.5, "intermedio"]);
-  eq("Import guarda local w2:nayaira", JSON.parse(b.w.localStorage.getItem("w2:nayaira"))["mar-prensa"].u, "lb");
+  eq("Import guarda local w2:nayaira", JSON.parse(b.w.localStorage.getItem("w2:nayaira"))["nay-prensa"].u, "lb");
   // Archivo viejo de 3 personas
   const old = { v: 2, at: "2026-01-01T00:00:00Z", w: { samuel: { "lun-banca": { v: 50, d: "2026-01-01", f: 50, fd: "2026-01-01", h: [{ d: "2026-01-01", s: [[50, 8]] }] } } }, c: { samuel: { e: [] } } };
   const c = device();
   c.ev(`mergeIn(${JSON.stringify(old)})`);
-  eq("Archivo viejo de 3 personas: Nayaira queda vacía sin error", c.ev("[Object.keys(D.w.nayaira).length,D.c.nayaira.e.length,D.w.samuel['lun-banca'].v]"), [0, 0, 50]);
+  eq("Archivo viejo de 3 personas: Nayaira y Paula quedan vacías sin error", c.ev("[Object.keys(D.w.nayaira).length,D.c.nayaira.e.length,Object.keys(D.w.paula).length,D.w.samuel['lun-banca'].v]"), [0, 0, 0, 50]);
 
   const server = makeServer();
   const A = device({ server }), B = device({ server });
   await sleep(80);
-  A.$('#who button[data-p="nayaira"]').click();
-  A.ev("current='jue';renderDay()"); B.ev("current='jue';renderDay()");
-  saveSet(A, "jue-hip", "nayaira", 0, 30, 12);
+  A.$('#who button[data-p="nayaira"]').click(); B.$('#who button[data-p="nayaira"]').click();
+  A.ev("current='mar';renderDay()"); B.ev("current='mar';renderDay()");
+  saveSet(A, "nay-hip", "nayaira", 0, 30, 12);
   await sleep(60);
   const today = A.ev("TODAY");
-  eq("Upsert s/<fecha>~nayaira", server.rows.get(`s/${today}~nayaira`) && server.rows.get(`s/${today}~nayaira`)["jue-hip"][0], { kg: 30, reps: 12, u: "kg" });
-  eq("Upsert w/nayaira", server.rows.get("w/nayaira") && server.rows.get("w/nayaira")["jue-hip"].h.slice(-1)[0].s[0], [30, 12]);
+  eq("Upsert s/<fecha>~nayaira", server.rows.get(`s/${today}~nayaira`) && server.rows.get(`s/${today}~nayaira`)["nay-hip"][0], { kg: 30, reps: 12, u: "kg" });
+  eq("Upsert w/nayaira", server.rows.get("w/nayaira") && server.rows.get("w/nayaira")["nay-hip"].h.slice(-1)[0].s[0], [30, 12]);
   A.ev("renderProgress()");
   A.$("#cPeso").value = "58"; A.$("#cSave").click();
   await sleep(60);
   eq("Upsert c/nayaira", server.rows.get("c/nayaira") && server.rows.get("c/nayaira").e[0].p, 58);
   await sleep(2000);
-  eq("Realtime: el otro celular recibe la serie de Nayaira", B.ev("D.s.nayaira['jue-hip'][0]"), { kg: 30, reps: 12, u: "kg" });
-  ok("Realtime: la fila de Nayaira aparece guardada", !!B.$('.ex[data-id="jue-hip"] .srow.done[data-p="nayaira"][data-k="0"]'));
+  eq("Realtime: el otro celular recibe la serie de Nayaira", B.ev("D.s.nayaira['nay-hip'][0]"), { kg: 30, reps: 12, u: "kg" });
+  ok("Realtime: la fila de Nayaira aparece guardada", !!B.$('.ex[data-id="nay-hip"] .srow.done[data-p="nayaira"][data-k="0"]'));
   eq("Realtime: medición de Nayaira", B.ev("D.c.nayaira.e[0].p"), 58);
   const C = device({ server });
   await sleep(120);
-  eq("Celular nuevo carga a Nayaira", C.ev("[D.w.nayaira['jue-hip'].h.length,D.s.nayaira['jue-hip'][0].kg,D.c.nayaira.e[0].p]"), [1, 30, 58]);
+  eq("Celular nuevo carga a Nayaira", C.ev("[D.w.nayaira['nay-hip'].h.length,D.s.nayaira['nay-hip'][0].kg,D.c.nayaira.e[0].p]"), [1, 30, 58]);
   ok("Sin errores de consola", a.errors.length + b.errors.length + c.errors.length + A.errors.length + B.errors.length + C.errors.length === 0, [...a.errors, ...b.errors, ...c.errors, ...A.errors, ...B.errors, ...C.errors].join("\n"));
 }
 
@@ -737,11 +757,11 @@ group = "15. Alejandro: rutina juvenil propia";
 {
   const d = device();
   const ex = id => `ALLEX.find(e=>e.id==='${id}')`;
-  eq("PEOPLE con 5 personas", d.ev("PEOPLE"), ["samuel", "anderson", "lorena", "nayaira", "alejandro"]);
+  eq("PEOPLE: Alejandro es el 5º", d.ev("PEOPLE.slice(0,5)"), ["samuel", "anderson", "lorena", "nayaira", "alejandro"]);
   eq("Docs de Supabase de Alejandro", d.ev("[docPath('w','alejandro'),docPath('c','alejandro'),docPath('s','alejandro')]"), ["w/alejandro", "c/alejandro", "s/" + d.ev("TODAY") + "~alejandro"]);
   eq("cfg/gym: junior por defecto solo Alejandro", d.ev("[D.g.junior,isJunior('samuel'),isJunior('alejandro')]"), [{ alejandro: true }, false, true]);
   eq("cfg viejo sin junior → Alejandro junior", d.ev("normCfg({bar:{kg:20}}).junior.alejandro"), true);
-  eq("routineOf: equipo para todos, propia para Alejandro", d.ev("[routineOf('samuel')===DAYS,routineOf('nayaira')===DAYS,routineOf('alejandro')===DAYS_ALEJANDRO,rkey('lorena'),rkey('alejandro')]"), [true, true, true, "equipo", "alejandro"]);
+  eq("routineOf: equipo para el grupo, propia para Alejandro", d.ev("[routineOf('samuel')===DAYS,routineOf('lorena')===DAYS,routineOf('alejandro')===DAYS_ALEJANDRO,rkey('lorena'),rkey('alejandro')]"), [true, true, true, "equipo", "alejandro"]);
   const aleIds = d.ev("DAYS_ALEJANDRO.flatMap(x=>(x.ex||[]).map(e=>e.id))");
   ok("Todos los ids con prefijo ale- y sin repetir", aleIds.length === 21 && aleIds.every(i => i.startsWith("ale-")) && new Set(aleIds).size === aleIds.length, aleIds.join(","));
   ok("PH e ITYPE definidos para sus ids (ITYPE salvo cardio)", d.ev(`DAYS_ALEJANDRO.flatMap(x=>x.ex||[]).every(e=>PH[e.id]&&(e.cardio||ITYPE[e.id]))`));
@@ -784,7 +804,7 @@ group = "15. Alejandro: rutina juvenil propia";
   d.ev("current='lun';renderDay()");
   ok("Samuel ve la rutina del equipo", d.$("#dayView .hero h1").textContent === "Torso A" && d.$$("#plates .plate")[0].getAttribute("aria-label") === "Lunes: Torso A");
   ok("Alejandro no aparece en las tarjetas del equipo", !d.$('#dayView .srow[data-p="alejandro"]') && !d.$('#dayView [id="prog-alejandro"]'));
-  ok("Equipo: 4 barras, sin core ni banner ni XP", d.$$("#dayView .progress .bar").length === 4 && !d.$("#core") && !d.$("#dayView .jr") && !d.$("#dayView .power"));
+  ok("Equipo: 3 barras, sin core ni banner ni XP", d.$$("#dayView .progress .bar").length === 3 && !d.$("#core") && !d.$("#dayView .jr") && !d.$("#dayView .power"));
   ok("Equipo: siguen los turnos de grupo", why().includes("turnos de tres"));
 
   // Opcionales
@@ -840,7 +860,7 @@ group = "15. Alejandro: rutina juvenil propia";
   ok("Prensa: anota solo los discos (máquina cargada)", d.ev(`isLoaded(${ex("ale-prensa")})`));
   const gym = d.$("#gymBox");
   ok("Mi gym: sin duplicar sus máquinas compartidas, con las propias marcadas", !gym.querySelector('.mrow[data-id="ale-pressmaq"]') && gym.querySelector('.mrow[data-id="ale-crunchmaq"] .nm').textContent === "Crunch en máquina (Alejandro)");
-  eq("Mi gym: nivel solo para los adultos", gym.querySelectorAll("#gNivel .seg").length, 4);
+  eq("Mi gym: nivel solo para los adultos", gym.querySelectorAll("#gNivel .seg").length, 5);
   d.ev("setCfg(Object.assign({},D.g,{hide:{alejandro:['ale-rumano']}}));renderAll()");
   d.$("#gymBox #gSave").click();
   eq("Guardar Mi gym conserva junior y opcionales ocultos", d.ev("[D.g.junior.alejandro,D.g.hide.alejandro]"), [true, ["ale-rumano"]]);
@@ -912,11 +932,11 @@ group = "15. Alejandro: rutina juvenil propia";
   ok("Semana: su resumen sin peso promedio", !d.$$("#v-week .wsum .macro").find(m => m.textContent.includes("Alejandro")).textContent.includes("Peso promedio"));
   d.ev("weekWho='alejandro';renderWeek()");
   ok("Semana solo de él: sin texto de pesarse", !/Pésense|peso corporal/.test(d.$("#v-week .phase-why").textContent));
-  d.ev(`D.w.alejandro['ale-pressmaq']=Object.assign({},D.w.alejandro['ale-pressmaq'],{f:20,fd:'${prev}'});progDay=null;renderProgress()`);
+  d.ev(`D.w.alejandro['ale-pressmaq']=Object.assign({},D.w.alejandro['ale-pressmaq'],{f:20,fd:'${prev}'});progDay='lun';renderProgress()`);
   ok("Progreso: sin cintura, mediciones ni peso corporal", !d.$("#cSave") && !/cintura|Mediciones de|peso corporal/i.test(d.$("#v-prog").textContent));
   eq("Progreso: días de SU rutina", d.$$("#gDays button").map(b => b.textContent), ["Lun", "Mar", "Mié", "Vie", "Sáb"]);
   ok("Progreso: 'Cuánto subimos' con sus ejercicios", d.$$("#v-prog .lift h3").some(h => h.textContent === "Press de pecho en máquina") && d.$$("#v-prog .gwho").every(x => x.textContent.startsWith("Alejandro")));
-  ok("Progreso: está en el ranking por % de fuerza", d.$$("#v-prog .duo")[0].children.length === 5 && d.$$("#v-prog .duo")[0].textContent.includes("+50.0%Alejandro: mejora de fuerza"));
+  ok("Progreso: está en el ranking por % de fuerza", d.$$("#v-prog .duo")[0].children.length === 6 && d.$$("#v-prog .duo")[0].textContent.includes("+50.0%Alejandro: mejora de fuerza"));
   d.$('#who button[data-p="samuel"]').click();
   ok("Equipo: Alejandro no aparece en cintura ni en ejercicios principales", !d.$$("#v-prog .duo")[1].textContent.includes("Alejandro") && !d.$$("#v-prog .lift .r").some(r => r.textContent.includes("Alejandro")));
   ok("Equipo: ranking también lo muestra por % de fuerza", d.$$("#v-prog .duo")[0].textContent.includes("Alejandro: mejora de fuerza"));
@@ -945,7 +965,7 @@ group = "15. Alejandro: rutina juvenil propia";
 
   // Contraste de su color
   const css = RAW.match(/<style>([\s\S]*?)<\/style>/)[1];
-  ok("Selector de nombres con scroll horizontal y 5 botones", /\.who-switch\{[^}]*overflow-x:auto/.test(css) && d.$$("#who button").length === 5);
+  ok("Selector de nombres con scroll horizontal y 6 botones", /\.who-switch\{[^}]*overflow-x:auto/.test(css) && d.$$("#who button").length === 6);
   ok("Sin errores de consola", d.errors.length === 0, d.errors.join("\n"));
 }
 
@@ -990,6 +1010,124 @@ group = "16. Alejandro en export/import y Supabase";
   await sleep(120);
   eq("Celular nuevo carga a Alejandro", C.ev("[D.w.alejandro['ale-pressmaq'].h.length,D.s.alejandro._core.length,coreDays('alejandro').length]"), [1, 3, 1]);
   ok("Sin errores de consola", a.errors.length + b.errors.length + c.errors.length + A.errors.length + B.errors.length + C.errors.length === 0, [...a.errors, ...b.errors, ...c.errors, ...A.errors, ...B.errors, ...C.errors].join("\n"));
+}
+
+// =====================================================================
+group = "17. Paula: rutina propia de recomposición, comida y plan";
+{
+  const d = device();
+  eq("PEOPLE con 6 personas", d.ev("PEOPLE"), ["samuel", "anderson", "lorena", "nayaira", "alejandro", "paula"]);
+  eq("Docs de Supabase de Paula", d.ev("[docPath('w','paula'),docPath('c','paula'),docPath('s','paula')]"), ["w/paula", "c/paula", "s/" + d.ev("TODAY") + "~paula"]);
+  eq("Datos base: 60 kg, entrena a otra hora, principiante, no junior", d.ev("[BASE.paula.peso,solo('paula'),D.g.nivel.paula,isJunior('paula'),rkey('paula')]"), [60, true, "principiante", false, "paula"]);
+  const ids = d.ev("DAYS_PAULA.flatMap(x=>(x.ex||[]).map(e=>e.id))");
+  ok("Ids con prefijo pau-, sin repetir, con fase, tipo y pasos", ids.every(i => i.startsWith("pau-")) && new Set(ids).size === ids.length && d.ev("DAYS_PAULA.flatMap(x=>x.ex||[]).every(e=>PH[e.id]&&(e.cardio||ITYPE[e.id])&&e.steps.length>=3)"), ids.join(","));
+  d.$('#who button[data-p="paula"]').click();
+  ok("Cambiar a Paula: data-me y saludo", d.w.document.documentElement.getAttribute("data-me") === "paula" && d.$("#toast").textContent === "¡Vamos, Paula! ✨");
+  eq("Lunes a viernes de gym; sábado activo y domingo libre", d.$$("#plates .plate").map(b => b.getAttribute("aria-label")), ["Lunes: Glúteo y femoral", "Martes: Torso y abdomen", "Miércoles: Cuádriceps y glúteo", "Jueves: Torso B y abdomen", "Viernes: Glúteo y cardio", "Sábado: Descanso activo", "Domingo: Descanso"]);
+  ok("Glúteo 3 días por semana con hip thrust 2 veces", d.ev("DAYS_PAULA.filter(x=>(x.ex||[]).some(e=>/glúteo|Hip thrust|Puente/i.test(e.n))).length") >= 3 && d.ev("DAYS_PAULA.flatMap(x=>x.ex||[]).filter(e=>e.like==='jue-hip').length") === 2);
+  ok("Core 3 días por semana", d.ev("DAYS_PAULA.filter(x=>(x.ex||[]).some(e=>['C','CP'].includes(PH[e.id]))).length") === 3);
+  const durs = [];
+  for (const k of ["lun", "mar", "mie", "jue", "vie"]) {
+    d.ev(`current='${k}';REC=TODAY;renderDay()`);
+    durs.push(+d.$$("#dayView .warm .tip").map(x => x.textContent).find(t => t.startsWith("Duración"))?.match(/\d+/)[0]);
+  }
+  ok("Cada sesión cabe en 90 minutos (con calentamiento y cardio)", durs.every(m => m >= 55 && m <= 90), durs.join(", "));
+  d.ev("current='lun';renderDay()");
+  ok("Solo su fila, sin turnos de grupo ni post-turno", d.$$("#dayView .srow").every(r => r.dataset.p === "paula") && !d.$("#postT") && !/turnos de tres/.test(d.$("#dayView").textContent));
+  eq("Barra de progreso: solo la suya", d.$$("#dayView .progress .bar").length, 1);
+  ok("Principiante: sube máximo 2,5 kg en hip thrust", d.$('.ex[data-id="pau-hip"] .prow').textContent.includes("sube +2,5 kg"));
+  ok("Nota de prioridad en hip thrust", d.$('.ex[data-id="pau-hip"] .pnote').textContent.includes("volumen del glúteo"));
+  saveSet(d, "pau-hip", "paula", 0, 40, 12);
+  eq("Serie de Paula guardada", d.ev("D.w.paula['pau-hip'].h.slice(-1)[0].s[0]"), [40, 12]);
+
+  // Comida y plan
+  eq("Comida: 1.750 kcal, 4 macros y 3 comidas", [d.$("#v-food h1").textContent, d.$$("#v-food .macro").length, d.$$("#v-food .meal").length], ["1.750 kcal", 4, 3]);
+  ok("Comida: proteína 115 g y nota de pre-entreno", d.$("#v-food").textContent.includes("115 g") && d.$("#v-food").textContent.includes("45 minutos antes"));
+  ok("Comida: abdomen plano sin promesas de quemar grasa localizada", d.$("#v-food").textContent.includes("no se quema con abdominales"));
+  ok("Plan: recomposición con su propia rutina, 4 datos y hábitos", d.$("#v-plan h1").textContent === "Recomposición" && d.$("#v-plan .hero .sub").textContent.includes("propia rutina") && d.$$("#v-plan .macros .macro").length === 4 && d.$("#v-plan").textContent.includes("Hábitos de Paula"));
+  ok("Plan: inicio 60 kg · 1,57 m", d.$("#v-plan .macros").textContent.includes("60 kg · 1,57 m"));
+  eq("MOTIVA.paula: 5 frases (3 con escena), 3 chistes y cierre", d.ev("[MOTIVA.paula.frases.length,MOTIVA.paula.frases.filter(f=>f.s).length,MOTIVA.paula.chistes.length,MOTIVA.paula.fin.length]"), [5, 3, 3, 1]);
+  ok("Frase del día de Paula", d.$("#frase .fw").textContent === "Frase del día · Paula");
+
+  // Supabase
+  const server = makeServer();
+  const A = device({ server });
+  await sleep(80);
+  A.$('#who button[data-p="paula"]').click();
+  A.ev("current='mie';renderDay()");
+  saveSet(A, "pau-sentadilla", "paula", 0, 12, 12);
+  await sleep(60);
+  eq("Upsert w/paula", server.rows.get("w/paula") && server.rows.get("w/paula")["pau-sentadilla"].h.slice(-1)[0].s[0], [12, 12]);
+  ok("Sin errores de consola", d.errors.length + A.errors.length === 0, [...d.errors, ...A.errors].join("\n"));
+}
+
+// =====================================================================
+group = "18. Seguridad con cargas altas, peso corporal y diseño";
+{
+  const d = device();
+  const prev = daysAgo(d, 7);
+  const ex = id => `ALLEX.find(e=>e.id==='${id}')`;
+  const setH = (p, id, sets, extra = "") => d.ev(`D.w.${p}['${id}']=Object.assign({h:[{d:'${prev}',s:${JSON.stringify(sets)}}]}${extra});`);
+  const gear = (p, id) => d.ev(`(()=>{const g=gearOf(${ex(id)},'${p}',[]);return g?g.l.join(' | '):'';})()`);
+  setH("samuel", "mar-sentadilla", [[80, 8]]);
+  ok("Sentadilla de Samuel a ~1× su peso: cinturón y rack", /Cinturón/.test(gear("samuel", "mar-sentadilla")) && /rack/.test(gear("samuel", "mar-sentadilla")), gear("samuel", "mar-sentadilla"));
+  setH("samuel", "mar-sentadilla", [[40, 8]]);
+  eq("Sentadilla liviana: sin aviso", gear("samuel", "mar-sentadilla"), "");
+  setH("anderson", "lun-banca", [[70, 7]]);
+  ok("Banca de Anderson a 0,8×: muñequeras y apoyo", /Muñequeras/.test(gear("anderson", "lun-banca")) && /apoyo/.test(gear("anderson", "lun-banca")));
+  setH("lorena", "mar-sentadilla", [[24, 11]]);
+  ok("Principiante en goblet pesada: recomienda pasar a barra", /pasa a sentadilla con barra/.test(gear("lorena", "mar-sentadilla")));
+  setH("paula", "pau-hip", [[35, 11]]);
+  ok("Hip thrust de Paula desde la mitad de su peso: protector", /Protector/.test(gear("paula", "pau-hip")) && !/Cinturón/.test(gear("paula", "pau-hip")));
+  setH("paula", "pau-hip", [[95, 11]]);
+  ok("Hip thrust a 1,5×: cinturón opcional y ayuda con la barra", /Cinturón opcional/.test(gear("paula", "pau-hip")) && /Pide ayuda/.test(gear("paula", "pau-hip")));
+  setH("nayaira", "nay-prensa", [[200, 13], [200, 13], [200, 13]]);
+  ok("Prensa muy pesada: seguros y sin cinturón", /no necesita cinturón/.test(gear("nayaira", "nay-prensa")));
+  // Tarjeta con el aviso
+  d.$('#who button[data-p="paula"]').click();
+  d.ev("current='lun';REC=TODAY;renderDay()");
+  const g = d.$('.ex[data-id="pau-hip"] .gear');
+  ok("La tarjeta muestra el aviso 🛡️ con la relación al peso y el antes de la serie", !!g && /≈1,6× tu peso corporal/.test(g.textContent) && /Antes de la primera serie/.test(g.textContent), g && g.textContent);
+  ok("Ejercicios sin perfil de seguridad no muestran aviso", !d.$('.ex[data-id="pau-femoral"] .gear'));
+  // Junior
+  setH("alejandro", "ale-sentadilla", [[24, 12], [24, 12], [24, 12]]);
+  d.$('#who button[data-p="alejandro"]').click();
+  d.ev("current='vie';renderDay()");
+  ok("Junior: en vez de equipo, bajar el peso y avisar a un adulto", d.$('.ex[data-id="ale-sentadilla"] .gear').textContent.includes("Peso alto para tu edad") && d.$('.ex[data-id="ale-sentadilla"] .gear').textContent.includes("avisa a un adulto"));
+
+  // Peso corporal: siguiente nivel
+  const meta = (p, id) => d.ev(`(()=>{const m=metaFor(${ex(id)},'${p}',0,[]);return [m.reps,m.tag,m.txt];})()`);
+  setH("nayaira", "nay-plancha", [[null, 40], [null, 40], [null, 40]]);
+  eq("Plancha a 40 s: +5 s", meta("nayaira", "nay-plancha").slice(0, 2), [45, "up"]);
+  setH("nayaira", "nay-plancha", [[null, 60], [null, 55], [null, 50]]);
+  const m = meta("nayaira", "nay-plancha");
+  ok("Plancha a 60 s: meta ⇪ con la variante más difícil", m[0] === 60 && m[1] === "lvl" && m[2].includes("Plancha con disco"), JSON.stringify(m));
+  d.$('#who button[data-p="nayaira"]').click();
+  d.ev("current='jue';renderDay()");
+  const card = d.$('.ex[data-id="nay-plancha"]');
+  ok("Tarjeta: aviso de subir de nivel con video", card.querySelector(".lvlup").textContent.includes("Sube de nivel") && card.querySelector(".lvlup a").getAttribute("href").startsWith("https://www.youtube.com/results?search_query="));
+  ok("Tarjeta: la regla y el paso a paso dicen cuál es el siguiente nivel", card.querySelector(".prow").textContent.includes("al llegar a 60 s, sube de nivel") && card.querySelector(".howto .nxt").textContent.includes("Plancha con disco"));
+  ok("Etiqueta ⇪ en la meta", card.querySelector(".mset .tg.lvl").textContent === "⇪");
+  ok("Todos los ejercicios de peso corporal de Nayaira y Paula tienen siguiente nivel", d.ev("[...DAYS_NAYAIRA,...DAYS_PAULA].flatMap(x=>x.ex||[]).filter(e=>ITYPE[e.id]==='bw').every(e=>e.nx&&e.nx.cap&&e.nx.n)"));
+  ok("También los del equipo", d.ev("DAYS.flatMap(x=>x.ex||[]).filter(e=>ITYPE[e.id]==='bw').every(e=>e.nx)"));
+  setH("lorena", "mar-rueda", [[null, 60]]);
+  ok("Principiante con plancha en vez de rueda: su siguiente nivel es la rueda", meta("lorena", "mar-rueda")[2].includes("Rueda abdominal"));
+
+  // Plan
+  d.$('#who button[data-p="samuel"]').click();
+  ok("Plan: secciones de seguridad y de ejercicios sin peso", d.$$("#v-plan .sec-title").some(x => x.textContent === "Seguridad con cargas altas") && d.$$("#v-plan .sec-title").some(x => x.textContent === "Ejercicios sin peso") && d.$("#v-plan").textContent.includes("Muñequeras"));
+  d.$('#who button[data-p="alejandro"]').click();
+  ok("Plan junior sin la sección de cinturones", !d.$("#v-plan").textContent.includes("Seguridad con cargas altas"));
+
+  // Diseño: HTML5 semántico y CSS moderno
+  const css = RAW.match(/<style>([\s\S]*?)<\/style>/)[1];
+  ok("Encabezado y contenido semánticos", !!d.$("main.wrap > header.top #who") && !!d.$("nav.nav"));
+  ok("CSS moderno: :has, @starting-style, container queries, backdrop-filter, scroll-driven y view transitions", [/:has\(/, /@starting-style/, /container-type:inline-size/, /@container/, /backdrop-filter/, /animation-timeline:view\(\)/, /::view-transition-old/, /color-mix\(in oklab/].every(r => r.test(css)));
+  ok("Las animaciones también respetan reduced-motion", /prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important/.test(css));
+  d.ev("startTimer(60,'Prueba')");
+  ok("Temporizador con barra de avance", /%$/.test(d.$("#timer .timer-in").style.getPropertyValue("--tp")));
+  d.$("#tSkip").click();
+  ok("Sin errores de consola", d.errors.length === 0, d.errors.join("\n"));
 }
 
 // ---- Resumen ----

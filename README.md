@@ -1,4 +1,4 @@
-# App del gym del equipo · Samuel, Anderson, Lorena, Nayaira y Alejandro
+# App del gym del equipo · Samuel, Anderson, Lorena, Nayaira, Alejandro y Paula
 
 App de un solo archivo (`index.html`, sin build). Los datos se guardan en Supabase y se sincronizan en vivo entre los celulares.
 
@@ -15,8 +15,11 @@ App de un solo archivo (`index.html`, sin build). Los datos se guardan en Supaba
 3. En 1–2 minutos queda en: `https://TU_USUARIO.github.io/gym-equipo/`
 
 ## 3. Usar
-- Manda el link a Anderson, Lorena, Nayaira y Alejandro. Cada uno elige su nombre arriba.
-- Nayaira hace la misma rutina a otra hora: al elegir su nombre, los textos de la sesión son individuales y no ve el modo post-turno (que es solo de Lorena).
+- Manda el link a Anderson, Lorena, Nayaira, Alejandro y Paula. Cada uno elige su nombre arriba.
+- Samuel, Anderson y Lorena comparten la rutina del equipo (`DAYS`).
+- **Nayaira** tiene su propia rutina (`DAYS_NAYAIRA`, ids `nay-`): martes a sábado (glúteo + pierna A, pecho + bíceps, ABS + core, glúteo + pierna B, espalda + tríceps + hombros), con las clases grupales de cada día. Su historial de la rutina del equipo sigue en Semana.
+- **Paula** (21 años, recomposición) tiene su propia rutina (`DAYS_PAULA`, ids `pau-`): lunes a viernes, glúteo 3 días, core 3 días y cardio, sesiones de 55–75 minutos. Su comida (1.750 kcal, 3 comidas) y su plan están en `FOOD.paula` y `PLAN.paula`.
+- Quien entrena a otra hora (Nayaira, Paula y Alejandro) ve textos individuales y no ve el modo post-turno (que es solo de Lorena).
 - **Alejandro (14 años)** tiene su propia rutina juvenil (`DAYS_ALEJANDRO`): técnica primero, nada al fallo, sin calorías, suplementos ni seguimiento de peso corporal. Ve solo su rutina, un aviso de entrenar con un adulto, la activación de core opcional con racha y su "Nivel de poder" (XP). Los ejercicios marcados como opcionales se pueden ocultar.
 - Arriba debe decir **"Progreso compartido: se guarda para el equipo"**.
 - **Unidades**: en cada ejercicio, junto al nombre de cada persona, se elige `kg | lb | placas`.
@@ -32,6 +35,13 @@ App de un solo archivo (`index.html`, sin build). Los datos se guardan en Supaba
 1. Edita `index.html` (o pídele los cambios a Claude).
 2. `git add index.html && git commit -m "Describe el cambio" && git push`
 3. GitHub Pages publica solo en 1–2 minutos. Los datos viven en Supabase, no se pierden.
+
+## Seguridad y ejercicios sin peso
+- **Cargas altas**: cuando la carga de un ejercicio pasa cierto múltiplo del peso corporal (por ejemplo, sentadilla ≈1×, banca ≈0,75×, hip thrust 0,5× / 1× / 1,5×), la tarjeta muestra 🛡️ con cinturón, muñequeras, correas, protector o seguros, y qué hacer antes de la primera serie (`GEAR` y `GEARK` en `index.html`). A Alejandro le dice que baje el peso y avise a un adulto.
+- **Peso corporal** (plancha, crunch, dead bug, fondos…): suben de a 2 reps o 5 s y, al llegar al tope (`nx.cap`), la meta se pone en ⇪ y propone la variante más difícil o agregar un disco.
+
+## Diseño
+- CSS moderno sin librerías: encabezado y barra de navegación de vidrio, `color-mix`, `:has()`, `@starting-style`, container queries, tarjetas que entran con el scroll, transiciones entre vistas, confeti al cerrar la sesión y barra de avance en el temporizador. Todo respeta "reducir movimiento" del celular.
 
 ## Notas
 - La llave `anon` es pública por diseño; cualquiera con el link puede escribir. Para datos de gym está bien;
